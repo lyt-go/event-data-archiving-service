@@ -13,7 +13,14 @@ type Client struct {
 func (c *Client) Fetch(ctx context.Context, permit <-chan struct{}) error {
 	done := make(chan struct{})
 	go func() {
-		<-permit
+		// 等待下游可用的许可；若此时调用已因超时被取消，则放弃本次访问，
+		// 不再继续触达下游。
+		select {
+		case <-permit:
+		case <-ctx.Done():
+			close(done)
+			return
+		}
 		c.mu.Lock()
 		c.calls++
 		c.mu.Unlock()
