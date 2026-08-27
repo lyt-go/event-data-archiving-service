@@ -15,8 +15,9 @@ func (v *PrefixValidator) Validate(source string) error {
 }
 func Load(optional bool) (map[string]string, Validator) {
 	if optional {
-		var validator *PrefixValidator
-		return nil, validator
+		// 校验器不可用时返回真正的 nil 接口，避免返回包裹 nil 的
+		// 非空接口（否则调用方无法用 == nil 判定，进而触发空指针）。
+		return nil, nil
 	}
 	return make(map[string]string), &PrefixValidator{Prefix: "archive-"}
 }
